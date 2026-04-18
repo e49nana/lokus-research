@@ -1,0 +1,74 @@
+# Lokus skip calendar — dates where NO signal is taken
+#
+# Format: date,reason[,source_url]
+# - date: YYYY-MM-DD
+# - reason: free text (FOMC, NFP, CPI, Holiday, Witching, ...)
+# - source_url: optional, for traceability
+#
+# Update this file quarterly by cross-referencing:
+#   - FOMC calendar:  https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm
+#   - NFP: first Friday of each month (if market is open)
+#   - CPI: BLS publishes ~mid-month, usually Tuesday/Wednesday
+#   - Holidays: https://www.cmegroup.com/tools-information/holiday-calendar.html
+#
+# This file is a starting point for 2026 — verify every entry against official sources
+# before relying on it in a real backtest.
+date,reason,source_url
+
+# --- 2026 US Market Holidays (CME Globex closed or shortened) ---
+2026-01-01,Holiday-NewYear,https://www.cmegroup.com/tools-information/holiday-calendar.html
+2026-01-19,Holiday-MLK,https://www.cmegroup.com/tools-information/holiday-calendar.html
+2026-02-16,Holiday-PresidentsDay,https://www.cmegroup.com/tools-information/holiday-calendar.html
+2026-04-03,Holiday-GoodFriday,https://www.cmegroup.com/tools-information/holiday-calendar.html
+2026-05-25,Holiday-MemorialDay,https://www.cmegroup.com/tools-information/holiday-calendar.html
+2026-06-19,Holiday-Juneteenth,https://www.cmegroup.com/tools-information/holiday-calendar.html
+2026-07-03,Holiday-EarlyClose-July4,https://www.cmegroup.com/tools-information/holiday-calendar.html
+2026-09-07,Holiday-LaborDay,https://www.cmegroup.com/tools-information/holiday-calendar.html
+2026-11-26,Holiday-Thanksgiving,https://www.cmegroup.com/tools-information/holiday-calendar.html
+2026-11-27,Holiday-EarlyClose-BlackFriday,https://www.cmegroup.com/tools-information/holiday-calendar.html
+2026-12-25,Holiday-Christmas,https://www.cmegroup.com/tools-information/holiday-calendar.html
+
+# --- 2026 FOMC meetings (to be verified against Fed calendar) ---
+2026-01-28,FOMC
+2026-03-18,FOMC
+2026-04-29,FOMC
+2026-06-17,FOMC
+2026-07-29,FOMC
+2026-09-16,FOMC
+2026-10-28,FOMC
+2026-12-16,FOMC
+
+# --- 2026 NFP (first Friday of each month when market is open) ---
+2026-01-02,NFP
+2026-02-06,NFP
+2026-03-06,NFP
+# 2026-04-03 NFP is skipped via the Good Friday holiday entry above
+2026-05-01,NFP
+2026-06-05,NFP
+2026-07-02,NFP-adjusted-July4
+2026-08-07,NFP
+2026-09-04,NFP
+2026-10-02,NFP
+2026-11-06,NFP
+2026-12-04,NFP
+
+# --- 2026 Triple/Quadruple witching ---
+2026-03-20,Witching
+# 2026-06-19 Witching is skipped via the Juneteenth holiday entry above
+2026-09-18,Witching
+2026-12-18,Witching
+
+# --- CPI releases (verify with BLS calendar, typically 2nd week of month) ---
+# Dates below are placeholders to be refined from BLS schedule
+2026-01-14,CPI-Dec2025
+2026-02-11,CPI-Jan2026
+2026-03-11,CPI-Feb2026
+2026-04-10,CPI-Mar2026
+2026-05-13,CPI-Apr2026
+2026-06-10,CPI-May2026
+2026-07-15,CPI-Jun2026
+2026-08-12,CPI-Jul2026
+2026-09-10,CPI-Aug2026
+2026-10-15,CPI-Sep2026
+2026-11-13,CPI-Oct2026
+2026-12-10,CPI-Nov2026
