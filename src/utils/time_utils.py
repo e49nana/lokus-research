@@ -48,6 +48,24 @@ AFTERNOON_START = time(13, 30)
 AFTERNOON_END = time(15, 30)
 POWER_HOUR_START = time(15, 30)
 POWER_HOUR_END = time(16, 0)
+
+# Forced-flat semantics
+# ---------------------
+# The trading rule is "close all positions by 15:55 ET". But the ENFORCEMENT
+# in a backtest depends on bar granularity:
+#   - On M1 bars, the bar that opens at 15:55:00 ET is the trigger.
+#   - On M15 bars, 15:55 falls INSIDE the 15:45-16:00 bar. We have no intra-
+#     bar price at 15:55, so we must force-flat on a bar-boundary either
+#     earlier (at 15:30 or 15:45 open) or later (at 16:00 open).
+# Phase 1a convention (Sola's manual behavior): flat at the OPEN of the first
+# bar whose timestamp is >= 15:30 ET. On M15 this is either the 15:30 or the
+# 15:45 bar depending on when the position opened. On M1 this is the 15:30
+# bar (giving 25 extra minutes of protection vs. the theoretical 15:55
+# deadline, which is the CONSERVATIVE side).
+FORCE_FLAT_FROM = time(15, 30)
+
+# Informational only — reflects the Bulenox/CME deadline (16:00 ET = 3:00 PM CT)
+# minus 5 minutes safety margin. Used for documentation, not enforcement.
 FLAT_BY = time(15, 55)
 
 
@@ -147,12 +165,23 @@ def is_signal_allowed_slot(ts: datetime) -> bool:
 
 
 def is_past_flat_time(ts: datetime) -> bool:
-    """Whether this timestamp is at or after the forced-flat time (15:55 ET).
+    """Whether this timestamp triggers a forced flat-exit on any open position.
 
-    Any open position at this time must be closed at market.
+    Convention (Phase 1a, M15-compatible):
+      - Returns True iff ts (converted to NY tz) is at or after 15:30 ET.
+      - This triggers an exit at the OPEN of the bar. On M15 the first bar
+        of the power hour is 15:30 ET. On M1 the first bar of the power
+        hour is also 15:30 ET. Either way, the trade is forced out before
+        the end of the session.
+      - This is intentionally conservative vs. the theoretical 15:55 ET
+        deadline (see FLAT_BY). The extra 25-minute margin matches Sola's
+        manual practice of cutting positions at the entry to power hour.
+
+    Timezone handling: the input ts may be in any tz-aware timezone (UTC,
+    NY, etc.); conversion to NY is done automatically.
     """
     ts_ny = to_ny(ts)
-    return ts_ny.time() >= FLAT_BY
+    return ts_ny.time() >= FORCE_FLAT_FROM
 
 
 def classify_slots_vectorized(index: pd.DatetimeIndex) -> pd.Series:

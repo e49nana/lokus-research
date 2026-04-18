@@ -285,10 +285,17 @@ class TestBreakEven:
 # ===========================================================================
 
 class TestTimeStop:
+    """Force-flat semantics (M15-compatible): any bar >= 15:30 ET triggers exit.
 
-    def test_time_stop_forces_exit_at_1555(self):
-        # Entry at 15:40, bar at 15:55 → time stop
-        entry_time = datetime(2026, 4, 15, 15, 40, tzinfo=NY)
+    On M15 bars, the first bar to trigger is the 15:30 bar.
+    On M1 bars, the first bar to trigger is also the 15:30 bar.
+    Either way the exit happens at the bar OPEN with 1-tick slippage.
+    """
+
+    def test_m15_time_stop_on_1530_bar(self):
+        """Entry at 15:00 M15 bar close, next bar 15:15 (no flat yet), then
+        15:30 bar triggers the time stop."""
+        entry_time = datetime(2026, 4, 15, 15, 0, tzinfo=NY)
         setup = TradeSetup(
             signal_bar=10,
             signal_timestamp=entry_time,
@@ -296,18 +303,81 @@ class TestTimeStop:
             direction=Direction.LONG,
             contract=MES,
         )
-        # Next bar is 15:55 (= flat time)
+        # Bars: 15:15 (normal), 15:30 (triggers time stop)
         bars_index = pd.DatetimeIndex(
-            [entry_time + timedelta(minutes=15)], tz=NY
+            [datetime(2026, 4, 15, 15, 15, tzinfo=NY),
+             datetime(2026, 4, 15, 15, 30, tzinfo=NY)],
+            tz=NY,
         )
         bars = pd.DataFrame(
-            {"open": [5003.0], "high": [5005.0], "low": [5001.0], "close": [5004.0]},
+            {
+                "open":  [5001.0, 5003.0],
+                "high":  [5004.0, 5005.0],
+                "low":   [5000.0, 5001.0],
+                "close": [5003.0, 5004.0],
+            },
             index=bars_index,
         )
         trade = simulate_trade(setup, bars)
         assert trade.exit_reason == ExitReason.TIME_STOP
-        # Exit at bar open (5003.0) minus 1 tick slippage = 5002.75
+        # Exit at 15:30 open (5003.0) minus 1 tick slippage for long = 5002.75
         assert trade.exit_price == pytest.approx(5002.75)
+
+    def test_m1_time_stop_on_1530_bar(self):
+        """On M1 bars, same rule: first bar >= 15:30 triggers exit."""
+        entry_time = datetime(2026, 4, 15, 15, 28, tzinfo=NY)
+        setup = TradeSetup(
+            signal_bar=10,
+            signal_timestamp=entry_time,
+            entry_close=5000.0,
+            direction=Direction.LONG,
+            contract=MES,
+        )
+        # M1 bars at 15:29, 15:30
+        bars_index = pd.DatetimeIndex(
+            [datetime(2026, 4, 15, 15, 29, tzinfo=NY),
+             datetime(2026, 4, 15, 15, 30, tzinfo=NY)],
+            tz=NY,
+        )
+        bars = pd.DataFrame(
+            {
+                "open":  [5001.0, 5002.0],
+                "high":  [5002.0, 5003.0],
+                "low":   [5000.0, 5001.0],
+                "close": [5001.5, 5002.5],
+            },
+            index=bars_index,
+        )
+        trade = simulate_trade(setup, bars)
+        assert trade.exit_reason == ExitReason.TIME_STOP
+        # Exit at 15:30 open = 5002.0 minus 1 tick = 5001.75
+        assert trade.exit_price == pytest.approx(5001.75)
+
+    def test_timezone_aware_time_stop(self):
+        """A bar timestamped in UTC must be correctly reclassified to NY
+        for the force-flat check. This is the critical case for Rithmic
+        exports that come in UTC or Chicago time."""
+        utc = ZoneInfo("UTC")
+        # Entry at 14:29 EST = 19:29 UTC (winter)
+        entry_time = datetime(2026, 1, 15, 19, 29, tzinfo=utc)
+        setup = TradeSetup(
+            signal_bar=10,
+            signal_timestamp=entry_time,
+            entry_close=5000.0,
+            direction=Direction.LONG,
+            contract=MES,
+        )
+        # Next bar at 20:30 UTC = 15:30 EST → triggers flat
+        bars_index = pd.DatetimeIndex(
+            [datetime(2026, 1, 15, 20, 30, tzinfo=utc)],
+            tz=utc,
+        )
+        bars = pd.DataFrame(
+            {"open": [5002.0], "high": [5003.0], "low": [5001.0], "close": [5002.5]},
+            index=bars_index,
+        )
+        trade = simulate_trade(setup, bars)
+        assert trade.exit_reason == ExitReason.TIME_STOP
 
 
 # ===========================================================================

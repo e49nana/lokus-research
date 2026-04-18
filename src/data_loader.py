@@ -291,17 +291,18 @@ class QualityReport:
 
 def check_quality(
     df: pd.DataFrame,
-    expected_freq_minutes: int = 1,
+    expected_freq_minutes: int = 15,
     gap_tolerance_factor: float = 5.0,
 ) -> QualityReport:
     """Build a QualityReport for an already-normalized DataFrame.
 
     Args:
         df: DataFrame with canonical schema.
-        expected_freq_minutes: expected bar frequency (1 for 1-min data).
+        expected_freq_minutes: expected bar frequency. Default 15 minutes
+            (Phase 1a baseline). Use 1 for M1 data.
         gap_tolerance_factor: multiplier for what counts as a "large gap".
             A gap between consecutive bars > expected_freq * tolerance is
-            flagged as large. Default 5x = 5 minutes gap for 1-min data.
+            flagged as large. Default 5x = 75 minutes gap for 15-min data.
             (Normal market closures are much larger and are expected;
              we filter those out with a smart rule below.)
     """
@@ -340,12 +341,19 @@ def check_quality(
     threshold = expected_freq_minutes * gap_tolerance_factor
     suspicious_gaps = deltas_minutes[deltas_minutes > threshold]
 
-    # Filter out gaps that straddle market closures (Fri evening → Mon morning, etc.)
-    # Simple heuristic: ignore gaps > 60 minutes as "legitimate breaks"
-    # Flag only those 5–60 minutes as suspicious.
+    # Filter out gaps that straddle market closures (Fri evening → Mon morning,
+    # overnight halts, lunch-to-afternoon crossings). Heuristic: cap at what
+    # could plausibly be an intra-day issue within one session.
+    # For a 15-min bar frequency, a real intra-session gap would be 30-120
+    # minutes (1-2 bars missing to an outright session-length gap).
+    # Gaps > 120 min are ignored as "legitimate breaks" (overnight, weekends,
+    # lunch). Session boundaries trigger natural gaps too:
+    #   - 12:00 → 13:30 (lunch) = 90 min
+    #   - 15:30 → 09:30 next day = 1080 min
+    max_plausible_intra_session_gap = 120
     flagged_gaps_minutes = [
         int(g) for g in suspicious_gaps.values
-        if threshold < g <= 60
+        if threshold < g <= max_plausible_intra_session_gap
     ]
 
     warnings_list = []
@@ -387,6 +395,7 @@ def load_ohlcv(
     format: Optional[SourceFormat] = None,
     target_tz: str = "America/New_York",
     strict: bool = True,
+    expected_freq_minutes: int = 15,
 ) -> pd.DataFrame:
     """Load OHLCV data and return a clean, normalized DataFrame.
 
@@ -396,6 +405,8 @@ def load_ohlcv(
         target_tz: Timezone for the returned index. Default "America/New_York".
         strict: If True, raise on any quality issue (NaN, invalid OHLC,
             duplicates, non-monotonic). If False, warn and continue.
+        expected_freq_minutes: expected bar frequency for gap-detection.
+            Default 15 (M15, Phase 1a baseline).
 
     Returns:
         Normalized DataFrame ready for backtest.
@@ -421,7 +432,7 @@ def load_ohlcv(
     raw = loaders[fmt](path)
     df = _normalize(raw, target_tz=target_tz)
 
-    report = check_quality(df)
+    report = check_quality(df, expected_freq_minutes=expected_freq_minutes)
     if not report.is_clean:
         msg = f"Quality check failed for {path}:\n{report.summary()}"
         if strict:

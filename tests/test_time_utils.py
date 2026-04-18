@@ -208,15 +208,64 @@ class TestSignalAllowed:
 
 
 class TestFlatTime:
+    """Forced-flat semantics (M15-compatible): trigger at >= 15:30 ET.
 
-    def test_before_flat(self):
-        assert not is_past_flat_time(datetime(2026, 4, 15, 15, 54, tzinfo=NY_TZ))
+    The convention is DELIBERATELY earlier than the 15:55 ET documentary
+    marker, because on M15 bars 15:55 falls intra-bar and we need a clean
+    bar-boundary exit.
+    """
 
-    def test_at_flat_exact(self):
-        assert is_past_flat_time(datetime(2026, 4, 15, 15, 55, tzinfo=NY_TZ))
+    # --- Within NY timezone ---
 
-    def test_after_flat(self):
-        assert is_past_flat_time(datetime(2026, 4, 15, 15, 56, tzinfo=NY_TZ))
+    def test_before_flat_1521(self):
+        """15:21 ET → still in afternoon session, trade can continue."""
+        assert not is_past_flat_time(datetime(2026, 4, 15, 15, 21, tzinfo=NY_TZ))
+
+    def test_m15_bar_1515_not_past_flat(self):
+        """The 15:15 M15 bar open — still before 15:30 trigger."""
+        assert not is_past_flat_time(datetime(2026, 4, 15, 15, 15, tzinfo=NY_TZ))
+
+    def test_m15_bar_1530_is_past_flat(self):
+        """The 15:30 M15 bar open — exactly at the trigger, force flat."""
+        assert is_past_flat_time(datetime(2026, 4, 15, 15, 30, tzinfo=NY_TZ))
+
+    def test_m15_bar_1545_is_past_flat(self):
+        """The 15:45 M15 bar — still past flat (late afternoon)."""
+        assert is_past_flat_time(datetime(2026, 4, 15, 15, 45, tzinfo=NY_TZ))
+
+    def test_m1_bar_1559_is_past_flat(self):
+        """Every M1 bar from 15:30 onward must trigger flat."""
+        assert is_past_flat_time(datetime(2026, 4, 15, 15, 59, tzinfo=NY_TZ))
+
+    def test_after_close_is_past_flat(self):
+        """16:00 and beyond — well past flat."""
+        assert is_past_flat_time(datetime(2026, 4, 15, 16, 0, tzinfo=NY_TZ))
+
+    # --- Across timezones — the timezone-aware behavior is critical ---
+
+    def test_utc_timestamp_converted_correctly_winter(self):
+        """20:30 UTC in January = 15:30 EST = FLAT trigger."""
+        # January: EST = UTC-5, so 20:30 UTC == 15:30 ET
+        utc_ts = datetime(2026, 1, 15, 20, 30, tzinfo=UTC_TZ)
+        assert is_past_flat_time(utc_ts)
+
+    def test_utc_timestamp_converted_correctly_summer(self):
+        """19:30 UTC in June = 15:30 EDT = FLAT trigger (DST)."""
+        # June: EDT = UTC-4, so 19:30 UTC == 15:30 ET
+        utc_ts = datetime(2026, 6, 15, 19, 30, tzinfo=UTC_TZ)
+        assert is_past_flat_time(utc_ts)
+
+    def test_utc_1529_et_not_past_flat_winter(self):
+        """20:29 UTC in January = 15:29 EST = still tradable."""
+        utc_ts = datetime(2026, 1, 15, 20, 29, tzinfo=UTC_TZ)
+        assert not is_past_flat_time(utc_ts)
+
+    def test_chicago_timestamp_converted(self):
+        """14:30 CT = 15:30 ET = FLAT trigger."""
+        # NinjaTrader exports in Chicago time by default
+        chicago_tz = ZoneInfo("America/Chicago")
+        ct_ts = datetime(2026, 4, 15, 14, 30, tzinfo=chicago_tz)
+        assert is_past_flat_time(ct_ts)
 
 
 # ---------------------------------------------------------------------------
