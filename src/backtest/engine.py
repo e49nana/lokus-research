@@ -234,6 +234,7 @@ class BacktestEngine:
         low_col: str = "low",
         open_col: str = "open",
         close_col: str = "close",
+        detector: Optional[object] = None,
     ) -> BacktestResult:
         """Run a full backtest over a prepared OHLCV DataFrame.
 
@@ -243,20 +244,27 @@ class BacktestEngine:
             skip_calendar: optional SkipCalendar. Signals falling on a
                 skip-date are not traded.
             *_col: column name overrides.
+            detector: optional pre-built detector. If None, the engine
+                creates a default ConfluenceDetector with its configured
+                parameters. Any object that exposes a compatible
+                `update(bar_index, high, low, close, timestamp)` method
+                is accepted — this allows running baselines (see
+                backtest.baselines.PreGeneratedSignalDetector).
 
         Returns:
             BacktestResult with trade log and audit information.
         """
         self._validate_inputs(df, high_col, low_col, open_col, close_col)
 
-        detector = ConfluenceDetector(
-            strength=self.strength,
-            break_threshold_ticks=self.break_threshold_ticks,
-            tick_size=self.contract.tick_size,
-            swing_tolerance=self.swing_tolerance,
-            window=self.confluence_window,
-            enforce_session_filter=self.enforce_session_filter,
-        )
+        if detector is None:
+            detector = ConfluenceDetector(
+                strength=self.strength,
+                break_threshold_ticks=self.break_threshold_ticks,
+                tick_size=self.contract.tick_size,
+                swing_tolerance=self.swing_tolerance,
+                window=self.confluence_window,
+                enforce_session_filter=self.enforce_session_filter,
+            )
 
         highs = df[high_col].to_numpy()
         lows = df[low_col].to_numpy()
