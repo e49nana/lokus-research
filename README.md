@@ -1,75 +1,73 @@
 # lokus-research
 
-Phase 1a of the Lokus v1 project: statistical validation of the Perfect
-Confluence trading setup on historical MES/MNQ/MYM futures data.
+Research repo for Lokus, a systematic trading study on CME micro futures.
 
-See `../Lokus_v1_MasterPlan.md` and `../Lokus_Phase1a_Backtest_Spec.md`
-for full context. This README only covers how to set up and run the code.
+Two research phases have been closed here, both testing whether specific
+intraday breakout patterns have a defensible statistical edge on
+MES / MNQ / MYM. The methodology is deliberately strict — parameters are
+frozen before touching data, baselines are compared with a Bonferroni
+correction, and a portion of the sample is kept sealed for out-of-sample
+validation.
 
-## Requirements
+## Status
 
-- macOS or Linux
-- Python 3.11 or 3.12 (not 3.13 yet — some libs lag)
-- ~2 GB of disk for historical data once downloaded
+- Phase 1a — **Closed**. Perfect Confluence (SMC pattern) on M15 has no
+  edge after fees. Gross expectancy is a coin-flip (+$1.69 / trade,
+  t-stat ≈ 0.28), fee drag alone accounts for the negative net. Tagged
+  `v0.1.0-phase1a-complete`.
+- Phase 2a — **Scaffold complete, notebook executed**. TORB replication
+  after Wang et al. 2019 (IEEE Access). Awaiting written interpretation.
+  Tagged `v0.2.0-phase2a-scaffold`.
+- Holdout — 2024-07 to 2025-07 remains sealed. Not opened until a
+  candidate passes walk-forward validation.
+
+## What lives where
+
+    src/
+      signals/         Signal detectors (Perfect Confluence, TORB)
+      backtest/        Engines, baselines, walk-forward splitter
+      execution/       Trade simulator (fills, slippage, commissions)
+      analysis/        Metrics, statistical tests, failure mining
+      utils/           ATR, contract specs, resampling, time utils
+    tests/             428 tests as of v0.2.0
+    notebooks/
+      00-05_*          Phase 1a pipeline (data check to final report)
+      10_phase2a_torb  Phase 2a orchestration
 
 ## Setup
 
-```bash
-# 1. Create virtual environment
-python3.12 -m venv .venv
-source .venv/bin/activate
+    conda env create -f environment.yml   # or use requirements.txt
+    conda activate lokus
+    pytest tests/                          # expect 428 passed
 
-# 2. Install dependencies
-pip install --upgrade pip
-pip install -r requirements.txt
+## Reproducing Phase 1a
 
-# 3. Verify installation
-python -c "import pandas, numpy, sklearn, hdbscan, shap, mplfinance; print('OK')"
+The five notebooks in `notebooks/00_*` through `notebooks/05_*` are
+meant to be run in order on Databento CME M15 data. The final
+verdict is written in `05_phase1a_report.ipynb`.
 
-# 4. Run unit tests (should pass even before data is available)
-pytest tests/ -v
-```
+## Reproducing Phase 2a
 
-## Project layout
+`notebooks/10_phase2a_torb.ipynb` runs TORB (probe time = 1 min) on M1
+Databento data with an ATR-scaled stop and a 15:30 ET force-flat exit,
+and compares it to the three Phase 1a baselines under Bonferroni α = 0.0167.
 
-```
-lokus-research/
-├── data/
-│   ├── raw/            # unmodified OHLCV exports from Rithmic
-│   ├── calendars/      # skip calendar (FOMC, NFP, etc.)
-│   └── processed/      # cleaned parquet files
-├── src/
-│   ├── utils/          # contracts specs, timezone helpers
-│   ├── signals/        # swings, BoS, CHoCH, MSB, OB, confluence
-│   ├── execution/      # trade simulator, session filter
-│   ├── backtest/       # main engine, baselines, walk-forward
-│   └── analysis/       # metrics, stats tests, failure mining, charts
-├── tests/              # pytest unit tests
-├── notebooks/          # Jupyter notebooks for exploration + final report
-├── reports/            # generated markdown reports
-└── charts/             # auto-generated per-trade charts
-```
+## Data
 
-## Workflow
+Data is not versioned in this repo. All raw Parquets live under
+`data/raw/` and processed frames under `data/processed/`, both in
+`.gitignore`. The download scripts in `scripts/` reproduce the dataset
+from Databento given valid credentials.
 
-Construction is brick-by-brick with unit tests at each step:
+## Methodology notes
 
-1. `src/utils/contracts.py` — instrument specs (done)
-2. `src/utils/time_utils.py` — timezone + session slots (done)
-3. `src/signals/swings.py` + tests
-4. `src/signals/structure.py` + tests (BoS, CHoCH, MSB)
-5. `src/signals/order_block.py` + tests
-6. `src/signals/confluence.py` + tests
-7. `src/execution/trade_simulator.py` + tests
-8. ...
+- No parameter tuning after seeing test-fold data.
+- No multiple hypotheses tested on the same walk-forward slice.
+- Baselines are always Random calibrated, ORB vanilla, and one strategy-
+  specific comparison.
+- Statistical tests use bootstrap CIs (10k resamples) and a Bonferroni-
+  corrected multi-baseline comparison.
 
-Each brick must pass its unit tests before we move to the next.
+## License
 
-## Notes
-
-- Timezone convention: all internal logic runs in `America/New_York`.
-  Data is stored in UTC and converted on read.
-- All dollar amounts are USD.
-- No optimization of strategy parameters in phase 1a. Parameters are frozen
-  at the values Sola used in his manual trading, to measure the real edge
-  rather than a curve-fitted ideal.
+MIT — see `LICENSE`.
