@@ -1,16 +1,41 @@
 """
 ATR (Average True Range) calculation utility.
 
-Used by TORB strategy to size dynamic stop-losses: SL distance = ATR(n) × multiplier.
+Used by the TORB strategy to size dynamic stop-losses:
+    SL distance in price points = ATR(n) * multiplier
 
 The True Range (TR) for a bar is:
-    TR = max(high - low, abs(high - prev_close), abs(low - prev_close))
+    TR = max(
+        high - low,
+        abs(high - prev_close),
+        abs(low  - prev_close),
+    )
 
-ATR is the rolling mean of TR over n bars. We use the simple rolling mean
-(SMA of TR) rather than Wilder's smoothing for simplicity and test predictability.
+ATR is defined here as the simple rolling mean of TR over ``n`` bars,
+rather than Wilder's smoothing. Reasons:
+  - Deterministic under partial replays (SMA has no warm-up hidden state).
+  - Easier to reason about in unit tests.
+  - Difference vs Wilder's is small for n >= 14.
 
-Designed to be computed on M15 bars (daily-ish volatility estimate) and
-applied to M1 entries.
+Design notes
+------------
+The recommended pattern is to compute ATR on M15 bars (a
+"daily-ish" volatility estimate) and then, at the moment of an M1 entry,
+call ``atr_at_timestamp(atr_series, entry_ts)`` which returns the most
+recent ATR value strictly at or before ``entry_ts``. This guarantees
+absence of lookahead: an entry never sees an ATR value computed from
+data that occurred after the entry timestamp.
+
+Public functions
+----------------
+compute_true_range(df) -> Series
+    TR for each row of a tz-aware OHLC DataFrame.
+
+compute_atr(df, n=14) -> Series
+    Rolling-mean ATR over ``n`` bars. First ``n-1`` values are NaN.
+
+atr_at_timestamp(series, target_ts) -> float
+    Lookahead-free accessor: last defined ATR at or before ``target_ts``.
 """
 
 from __future__ import annotations
