@@ -1,33 +1,44 @@
 """
 Timely Opening Range Breakout (TORB) signal detector.
 
-Reference:
-    Tsai, Wang et al. (2019) — Assessing the Profitability of Timely Opening
-    Range Breakout on Index Futures Markets. IEEE Access.
+Reference
+---------
+Tsai, Wang et al. (2019).
+"Assessing the Profitability of Timely Opening Range Breakout on Index
+ Futures Markets". IEEE Access, DOI 10.1109/ACCESS.2019.2898252.
 
-Algorithm (our M1 implementation):
-    For each trading day (NY time):
-      1. Identify the first M1 bar at 9:30 ET (the "opening bar").
-      2. The probe range = [low, high] of the opening bar.
-         (We generalize to probe_time_minutes > 1 if needed.)
-      3. At the END of the probe period, observe the next bars:
-         - If close of any bar within a monitoring window breaks above
-           the probe high → emit LONG signal at that bar.
-         - If close breaks below the probe low → emit SHORT signal.
-         - Only ONE signal per day (first break wins).
-      4. If no break → no trade that day.
+Key claim of the paper: on US index futures 2003-2013 (DJIA, S&P 500,
+NASDAQ), a breakout of the first-minute range at the NY cash open,
+held until session close, delivers annual returns above 8 percent with
+p-values below 0.03.
 
-Design notes:
-    - We use close-based breakout (not intrabar) to align with how the
-      paper defines it and avoid intrabar ambiguity.
-    - Each signal carries the probe_high / probe_low for downstream use
-      (e.g., as a reference for risk management).
-    - Only signals on NY RTH trading days are emitted (no overnight, no
-      weekends, no holidays detected via skip calendar if provided).
+Algorithm implemented here (M1 execution)
+-----------------------------------------
+For each NY trading day:
 
-NOT YET: no position sizing, no SL/TP, no commission — this module is
-strictly a signal emitter. The engine consumes these signals and handles
-execution.
+  1. Locate the M1 bar that opens at 9:30 ET.
+  2. Define the probe range as [low, high] over the first
+     ``probe_time_minutes`` bars (default 1).
+  3. Walk forward bar by bar within the monitoring window (up to the
+     ``monitoring_cutoff_hour:monitoring_cutoff_minute`` NY time).
+     - If a bar closes above the probe high, emit a LONG signal at
+       that bar and stop for the day.
+     - If a bar closes below the probe low, emit a SHORT signal at
+       that bar and stop for the day.
+  4. If neither happens before the cutoff, no signal that day.
+
+Design notes
+------------
+- Close-based breakout detection (not intrabar), which matches the paper
+  and avoids intrabar ambiguity on very small bars.
+- Exactly one signal per trading day at most. First break wins.
+- Each signal carries the probe high, probe low, and the trading day so
+  downstream consumers can audit or apply extra filters.
+- Days without a 9:30 ET bar (US holidays, early closes, missing data)
+  are silently skipped.
+- No sizing, no stop-loss, no take-profit here. This module is strictly
+  a signal emitter. Position sizing and risk management belong in the
+  execution / backtest engine.
 """
 
 from __future__ import annotations
