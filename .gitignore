@@ -1,50 +1,62 @@
+# Data (never versioned)
+data/raw/
+data/processed/
+data/*.parquet
+data/*.csv
+*.h5
+
+# Databento credentials
+.databento
+.env
+credentials.json
+
 # Python
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
 *.egg-info/
-.pytest_cache/
-.coverage
-htmlcov/
-.mypy_cache/
-.ruff_cache/
+.installed.cfg
+*.egg
 
 # Virtual environments
-.venv/
 venv/
 env/
+ENV/
+.venv/
 
 # Jupyter
 .ipynb_checkpoints/
 *.ipynb_checkpoints
 
-# Mac
-.DS_Store
-.AppleDouble
-.LSOverride
+# Tests / caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.hypothesis/
 
 # IDE
 .vscode/
 .idea/
 *.swp
-*~
+*.swo
+.DS_Store
 
-# Data — raw files are too large to version
-data/raw/*.parquet
-data/raw/*.csv
-data/raw/*.txt
-data/processed/*.parquet
-
-# But do keep the skip calendar under version control
-!data/calendars/*.csv
-
-# Generated outputs
-charts/winners/*.png
-charts/losers/*.png
-charts/scratches/*.png
-reports/*.pdf
-
-# Logs
-*.log
+# OS
+Thumbs.db
