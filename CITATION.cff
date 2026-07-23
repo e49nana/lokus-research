@@ -1,0 +1,46 @@
+cff-version: 1.2.0
+title: "lokus-research: systematic edge testing on CME micro futures"
+message: >-
+  If you refer to this work, please cite it using the metadata below.
+type: software
+version: 0.2.0
+date-released: 2026-04-20
+authors:
+  - given-names: Emmanuel
+    family-names: Nana Nana
+    email: e49nana@gmail.com
+    affiliation: Technische Hochschule Nürnberg Georg Simon Ohm
+repository-code: "https://github.com/e49nana/lokus-research"
+abstract: >-
+  Lokus is a systematic trading research project on CME micro futures
+  (MES, MNQ, MYM). The repository contains two closed research phases
+  testing whether specific intraday breakout patterns carry a
+  statistically defensible edge. Phase 1a (Perfect Confluence, an SMC
+  pattern on M15) is closed with verdict PIVOT: no defensible edge
+  after fees, gross expectancy indistinguishable from zero. Phase 2a
+  replicates Wang et al. 2019 (Timely Opening Range Breakout, IEEE
+  Access) on M1 Databento data, using ATR-scaled dynamic stops and a
+  15:30 ET force-flat exit. Methodology fixes parameters before
+  touching data, uses walk-forward with four folds plus a sealed
+  holdout, and evaluates candidate strategies against three baselines
+  under a Bonferroni-corrected multi-baseline test.
+keywords:
+  - systematic trading
+  - futures
+  - backtesting
+  - smart money concepts
+  - opening range breakout
+  - walk-forward validation
+  - statistical significance testing
+license: MIT
+references:
+  - type: article
+    authors:
+      - family-names: Tsai
+      - family-names: Wang
+    title: >-
+      Assessing the Profitability of Timely Opening Range Breakout on
+      Index Futures Markets
+    journal: IEEE Access
+    year: 2019
+    doi: 10.1109/ACCESS.2019.2898252
