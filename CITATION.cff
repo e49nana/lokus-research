@@ -20,7 +20,8 @@ abstract: >-
   after fees, gross expectancy indistinguishable from zero. Phase 2a
   replicates Wang et al. 2019 (Timely Opening Range Breakout, IEEE
   Access) on M1 Databento data, using ATR-scaled dynamic stops and a
-  15:30 ET force-flat exit. Methodology fixes parameters before
+  15:30 ET force-flat exit; it is closed with verdict PIVOT (negative
+  expectancy, no baseline beaten). Methodology fixes parameters before
   touching data, uses walk-forward with four folds plus a sealed
   holdout, and evaluates candidate strategies against three baselines
   under a Bonferroni-corrected multi-baseline test.

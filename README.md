@@ -15,11 +15,15 @@ validation.
   edge after fees. Gross expectancy is a coin-flip (+$1.69 / trade,
   t-stat ≈ 0.28), fee drag alone accounts for the negative net. Tagged
   `v0.1.0-phase1a-complete`.
-- Phase 2a — **Scaffold complete, notebook executed**. TORB replication
-  after Wang et al. 2019 (IEEE Access). Awaiting written interpretation.
-  Tagged `v0.2.0-phase2a-scaffold`.
+- Phase 2a — **Closed, verdict PIVOT**. TORB replication after
+  Wang et al. 2019 (IEEE Access) on MES / MNQ M1: expectancy −$17.97 /
+  trade (95 % bootstrap CI [−$47.07, +$12.12]), fails Bonferroni against
+  all three baselines, 3 of 8 walk-forward cells positive. Full write-up:
+  [`docs/phase2a_torb.md`](docs/phase2a_torb.md).
 - Holdout — 2024-07 to 2025-07 remains sealed. Not opened until a
   candidate passes walk-forward validation.
+
+![Phase 2a summary](docs/figures/phase2a_torb_summary.png)
 
 ## What lives where
 
