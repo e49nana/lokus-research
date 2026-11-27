@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lokus-research"
-version = "0.1.0"
-description = "Phase 1a backtest of the Perfect Confluence setup for Lokus v1"
+version = "0.2.0"
+description = "Systematic edge testing on CME micro futures: Perfect Confluence (Phase 1a) and TORB (Phase 2a)"
 requires-python = ">=3.11,<3.13"
 authors = [
-    {name = "Emmanuel Nana Nana (Sola)", email = "sola@algospherequant.com"}
+    {name = "Emmanuel Nana Nana (Sola)", email = "e49nana@gmail.com"}
 ]
 
 [tool.setuptools.packages.find]
