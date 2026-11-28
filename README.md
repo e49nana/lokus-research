@@ -36,9 +36,15 @@ validation.
 
 ## Setup
 
-    conda env create -f environment.yml   # or use requirements.txt
-    conda activate lokus
-    pytest tests/                          # expect 428 passed
+Python 3.11 or 3.12 (the pinned `pyarrow` has no wheels for 3.13).
+
+    python3.12 -m venv .venv
+    source .venv/bin/activate
+    pip install -r requirements.txt
+    pytest -q                              # 428 passed, ~20 s
+
+The unit tests need no market data: they build synthetic bars. Line
+coverage of `src/` is 95 % (`pytest --cov=src`).
 
 ## Reproducing Phase 1a
 
