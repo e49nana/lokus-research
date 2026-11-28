@@ -39,9 +39,9 @@ class TestTrueRange:
 
     def test_first_bar_uses_high_low_only(self):
         df = make_bars(n=3)
-        df['high'].iloc[0] = 110.0
-        df['low'].iloc[0] = 90.0
-        df['close'].iloc[0] = 100.0
+        df.loc[df.index[0], 'high'] = 110.0
+        df.loc[df.index[0], 'low'] = 90.0
+        df.loc[df.index[0], 'close'] = 100.0
         tr = compute_true_range(df)
         # No prev_close for bar 0, so TR = high - low = 20
         assert tr.iloc[0] == 20.0

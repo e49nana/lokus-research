@@ -306,7 +306,8 @@ class TestClusterLosingTrades:
         tdf = _make_trades_df(n_winners=10, n_losers=0)
         features = build_default_features(tdf)
         targets = build_targets(tdf)
-        result = cluster_losing_trades(features, targets)
+        with pytest.warns(UserWarning, match="Only 0 losing trades"):
+            result = cluster_losing_trades(features, targets)
         assert result.n_clusters == 0
         assert result.n_noise == 0
         assert len(result.cluster_labels) == 0
