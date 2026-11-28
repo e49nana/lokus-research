@@ -5,8 +5,15 @@ follows Keep a Changelog and this project adheres to Semantic Versioning.
 
 ## [Unreleased]
 
-- Written interpretation of Phase 2a TORB results (walk-forward vs
-  baselines, Bonferroni verdict, GO / REVIEW / PIVOT decision).
+### Added
+- `docs/phase2a_torb.md` — written verdict of Phase 2a: frozen
+  hypothesis, results vs baselines, bootstrap CI, Bonferroni test,
+  walk-forward stability, gate check. Decision: **PIVOT**.
+- `docs/figures/phase2a_torb_summary.png` and the script that rebuilds
+  it from the notebook's printed values.
+
+### Changed
+- README status: Phase 2a closed.
 
 ## [0.2.0] — 2026-04-20
 
